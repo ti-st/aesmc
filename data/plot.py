@@ -1,0 +1,35 @@
+import numpy as np
+import matplotlib.pyplot as plt
+
+a = np.array([])
+b = np.array([])
+c = np.array([])
+
+filex1 = 'x0'
+filext = 'xf'
+filey = 'y0'
+
+f = open(filex1, 'r')
+for i in f:
+    a = np.append(a,[float(i)])
+f.close()
+f = open(filext, 'r')
+for i in f:
+    b = np.append(b,[float(i)])
+f.close()
+f = open(filey, 'r')
+for i in f:
+    c = np.append(c,[float(i)])
+f.close()
+
+plt.hist(a, bins=50, rwidth=0.9,color='blue', label='$x_1$')
+plt.hist(b, bins=50, rwidth=0.9,color='green', label='$x_T$')
+plt.hist(c, bins=50, rwidth=0.9,color='red', label='$y$')
+
+#plot labels
+plt.xlabel('x')
+plt.ylabel('#ofpoints')
+plt.grid(True)
+plt.legend()
+
+plt.show()
