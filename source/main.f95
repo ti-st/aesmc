@@ -13,7 +13,7 @@ program main
   !set global variables
   tmax = 500
   kmax = 5000
-  theta = (/1.2,1.2/)
+  theta = (/1.,1./)
 
   !output variables
   unit = 15
@@ -72,6 +72,11 @@ program main
   open(unit = unit, file='data/xf', iostat = io_error, status = 'replace')
   call writeArrayCLEAN(unit, x(tmax,:), io_error)
   close(unit = unit, status='keep')
+
+  open(unit = unit, file='data/z', iostat = io_error, status = 'replace')
+  call writeArrayCLEAN(unit, z, io_error)
+  close(unit = unit, status='keep')
+
   contains
 
 end program
