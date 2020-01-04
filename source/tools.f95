@@ -45,10 +45,11 @@ module tools
     !         - real array(), theta learning paramter
     !         - integer index, current particle index
     real function weight(xt, yt, index, theta)
-      real, dimension(:), intent(in)                :: xt, yt, theta
+      real, dimension(:), intent(in)                :: xt, theta
+      real, intent(in)                              :: yt
       integer, intent(in)                           :: index
 
-      weight = 1/sqrt(2*pi*0.1)*exp(-((yt(index)- xt(index)*theta(2)))**2/(2*0.1))
+      weight = 1/sqrt(2*pi*0.1)*exp(-(yt- xt(index)*theta(2))**2/(2*0.1))
 
     end function
 
@@ -76,6 +77,7 @@ module tools
       do i=1, current
         zsmc = zsmc + log(avg(w(i,:)))
       end do
+      !zsmc = log(avg(w(current,:)))-(i-1)*log(real(size(w(1,:))))
     end function
 
     !samples distribution for particles
@@ -147,15 +149,17 @@ module tools
     !         - integer, t, current time step
     subroutine smc(x,y,a,w,wn,t,theta,z)
       real, dimension(:,:), intent(inout)           :: a, x, w, wn
-      real, dimension(:,:), intent(in)              :: y
+      real, dimension(:), intent(in)                :: y
       real, dimension(:), intent(inout)             :: z
       real, dimension(:), intent(in)                :: theta
       integer, intent(in)                           :: t
       integer                                       :: i
 
-      !resample particles
-      call resample(x(t-1,:), a(t-1,:), wn(t-1,:))
-      x(t-1,:) = a(t-1,:)
+      !if(int(1./sum(wn(t-1,:)**2))<size(x(1,:))/2.) then
+        !resample particles
+        call resample(x(t-1,:), a(t-1,:), wn(t-1,:))
+        x(t-1,:) = a(t-1,:)
+      !end if
 
       !sample generation for timestep t
       do i=1, size(x(t,:))
@@ -164,7 +168,7 @@ module tools
 
       !calculate weights
       do i=1, size(x(t,:))
-        w(t,i) = weight(x(t,:), y(t,:), i, theta)
+        w(t,i) = weight(x(t,:), y(t), i, theta)
       end do
 
       !norm weights
@@ -174,11 +178,11 @@ module tools
 
       z(t) = zsmc(w, t)
 
-      print*, z(t)
       if(.NOT. ieee_is_normal(z(t))) then
         print*, t
-        print*, z
         print*, sum(w(t,:))
+        print*, "something is not right with z"
+        print*, z
         stop
       end if
     end subroutine

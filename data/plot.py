@@ -38,5 +38,7 @@ plt.grid(True)
 plt.legend()
 
 plt.show()
+plt.plot(c)
+plt.show()
 plt.plot(z)
 plt.show()

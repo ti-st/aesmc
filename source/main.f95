@@ -5,35 +5,57 @@ program main
 
   implicit none
   !===============variable declaration
-  real, allocatable, dimension(:,:)                 :: obs, x, w, wn, a
-  real, allocatable, dimension(:)                   :: z
+  real, allocatable, dimension(:,:)                 :: x, w, wn, a
+  real, allocatable, dimension(:)                   :: z, obs
   real, dimension(2)                                :: theta
-  integer                                           :: tmax, kmax, i, io_error, unit
+  real                                              :: mu, sigsq, alpha, beta, v1, v2
+  integer                                           :: tmax, kmax, i, io_error, unit,j
 
   !set global variables
-  tmax = 500
-  kmax = 5000
+  tmax = 200
+  kmax = 1000
   theta = (/1.,1./)
+
+  !State space model parameters
+  mu = 0.
+  sigsq = 1.
+  alpha = 1.0
+  beta = 1.0
+  v1 = 1.0
+  v2 = 0.1
 
   !output variables
   unit = 15
 
   !initialize arrays
-  allocate(obs(tmax,kmax))
+  allocate(obs(tmax))
   allocate(x(tmax,kmax))
   allocate(w(tmax,kmax))
   allocate(wn(tmax,kmax))
   allocate(a(tmax,kmax))
   allocate(z(tmax))
 
-  !===============INIT STARTING VALUES================
-  !init initial x and observables
-  do i=1, kmax
-    x(1,i) = normal(0.0,2.0)
+  !for debugging: call breakpoint()
+
+  !===============INIT LGSSM==========================
+  !using paper parameters
+  theta = (/0.9,1.0/)
+
+  x(1,1) = normal(mu, sigsq)
+
+  do i=2, tmax
+    x(i,1) = theta(1)*x(i-1,1)+normal(0.,1.)
   end do
 
   do i=1, tmax
-    obs(i,:) = normal(1.6,0.1)
+    obs(i) = theta(2)*x(i,1)+sqrt(0.1)*normal(0.,1.)
+  end do
+
+  !=============INIT SMC STARTING VALUES==============
+  !init initial x and observables
+  theta=(/0.9,1.0/)
+  do i=1, kmax
+    x(1,i) = normal(0.0,1.0)
   end do
 
   open(unit = unit, file='data/x0', iostat = io_error, status = 'replace')
@@ -42,7 +64,7 @@ program main
 
   !calculate weights
   do i=1, kmax
-    w(1,i) = weight(x(1,:), obs(1,:), i, theta)
+    w(1,i) = weight(x(1,:), obs(1), i, theta)
   end do
 
   !norm weights
@@ -61,12 +83,8 @@ program main
   !===============DATA OUTPUT=========================
   print*, "ML estimator: ", z
 
-  do i=1, kmax
-    obs(1,i) = normal(1.6,0.1)
-  end do
-
   open(unit = unit, file='data/y0', iostat = io_error, status = 'replace')
-  call writeArrayCLEAN(unit, obs(1,:), io_error)
+  call writeArrayCLEAN(unit, obs, io_error)
   close(unit = unit, status='keep')
 
   open(unit = unit, file='data/xf', iostat = io_error, status = 'replace')

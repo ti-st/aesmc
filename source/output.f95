@@ -1,8 +1,3 @@
-!> \brief Plots measurements
-!! \details Provides a function to write array-data into a file
-!! \author MeisterWinkel, Timstoetzel, MichaelGaida
-!! \date 16.01.2019
-
 module output
 
   use ieee_arithmetic
@@ -152,6 +147,11 @@ contains
         stop
       end if
     end if
+  end subroutine
+
+  subroutine breakpoint()
+    print*, "breakpoint reached!"
+    stop
   end subroutine
 
 end module output
