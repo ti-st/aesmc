@@ -7,6 +7,23 @@ module tools
   real(8), parameter                                   :: pi=4.D0*DATAN(1.D0)
 
   contains
+    !online-variance, welfords algorithm
+    !returns variance of rndVar
+    real function variance(elements)
+      real, dimension(:), intent(in)                :: elements
+      real                                          :: mean, oldmean
+      integer                                       :: i
+
+      variance = 0.
+      mean = 0.
+      do i=1, size(elements)
+        oldmean = mean
+        mean = mean + (elements(i)-mean)/real(i)
+        variance = variance + (elements(i)-mean)*(elements(i)-oldmean)
+      end do
+      variance = variance/(real(size(elements)-1))
+    end function
+
     !online-average calculation
     !Return:  - real, average of 1d array
     !Input:   - real, array(), 1d array
@@ -49,7 +66,7 @@ module tools
       real, intent(in)                              :: yt
       integer, intent(in)                           :: index
 
-      weight = 1/sqrt(2*pi*0.1)*exp(-(yt- xt(index)*theta(2))**2/(2*0.1))
+      weight = 1./sqrt(2.*pi*0.1)*exp(-(yt-theta(2)*xt(index))**2/(2.*0.1))
 
     end function
 
@@ -186,5 +203,6 @@ module tools
         stop
       end if
     end subroutine
+
 
 end module

@@ -6,13 +6,13 @@ program main
   implicit none
   !===============variable declaration
   real, allocatable, dimension(:,:)                 :: x, w, wn, a
-  real, allocatable, dimension(:)                   :: z, obs
+  real, allocatable, dimension(:)                   :: z, obs, filtermean, simulated, var
   real, dimension(2)                                :: theta
   real                                              :: mu, sigsq, alpha, beta, v1, v2
   integer                                           :: tmax, kmax, i, io_error, unit,j
 
   !set global variables
-  tmax = 200
+  tmax = 500
   kmax = 1000
   theta = (/1.,1./)
 
@@ -29,6 +29,9 @@ program main
 
   !initialize arrays
   allocate(obs(tmax))
+  allocate(var(tmax))
+  allocate(filtermean(tmax))
+  allocate(simulated(kmax))
   allocate(x(tmax,kmax))
   allocate(w(tmax,kmax))
   allocate(wn(tmax,kmax))
@@ -39,6 +42,7 @@ program main
 
   !===============INIT LGSSM==========================
   !using paper parameters
+  print*, "Simulating data"
   theta = (/0.9,1.0/)
 
   x(1,1) = normal(mu, sigsq)
@@ -53,6 +57,7 @@ program main
 
   !=============INIT SMC STARTING VALUES==============
   !init initial x and observables
+  print*, "Initialize particles"
   theta=(/0.9,1.0/)
   do i=1, kmax
     x(1,i) = normal(0.0,1.0)
@@ -75,9 +80,22 @@ program main
   z(1) = zsmc(w,1)
 
   !===============SMC=================================
+  print*, "Processing"
   do i=2, tmax
     call progInt(i, tmax)
     call smc(x, obs, a, w, wn, i, theta,z)
+    !filtermean(i-1) = avg(x(i-1,:))
+  end do
+
+  !filtermean(tmax) = avg(x(tmax-1,:))
+
+  do i=1, tmax
+    do j=1, kmax
+      simulated(j) = normal(theta(2)*x(i,j), 0.1)
+    end do
+    filtermean(i) = avg(simulated)
+    var(i) = variance(simulated)
+    !simulated(i) = normal(theta(2)*filtermean(i), 0.1)!y_prop(filtermean, simulated, theta, i)!/z(i)
   end do
 
   !===============DATA OUTPUT=========================
@@ -93,6 +111,14 @@ program main
 
   open(unit = unit, file='data/z', iostat = io_error, status = 'replace')
   call writeArrayCLEAN(unit, z, io_error)
+  close(unit = unit, status='keep')
+
+  open(unit = unit, file='data/sim', iostat = io_error, status = 'replace')
+  call writeArrayCLEAN(unit, filtermean, io_error)
+  close(unit = unit, status='keep')
+
+  open(unit = unit, file='data/var', iostat = io_error, status = 'replace')
+  call writeArrayCLEAN(unit, var, io_error)
   close(unit = unit, status='keep')
 
   contains
